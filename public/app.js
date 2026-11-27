@@ -3,6 +3,17 @@ const input = document.getElementById('task-title');
 const list = document.getElementById('task-list');
 const emptyState = document.getElementById('empty-state');
 const errorMessage = document.getElementById('error-message');
+const filterContainer = document.getElementById('task-filters');
+const filterButtons = Array.from(filterContainer.querySelectorAll('.filter-button'));
+
+let allTasks = [];
+let currentFilter = 'all';
+
+const EMPTY_MESSAGES = {
+  all: 'Aucune tâche pour le moment.',
+  todo: 'Aucune tâche à faire.',
+  done: 'Aucune tâche faite.',
+};
 
 function showError(message) {
   errorMessage.textContent = message;
@@ -14,22 +25,60 @@ function clearError() {
   errorMessage.hidden = true;
 }
 
-function renderTasks(tasks) {
-  list.innerHTML = '';
+function getFilteredTasks() {
+  if (currentFilter === 'todo') {
+    return allTasks.filter((task) => !task.done);
+  }
+  if (currentFilter === 'done') {
+    return allTasks.filter((task) => task.done);
+  }
+  return allTasks;
+}
 
-  if (tasks.length === 0) {
+function updateFilterButtons() {
+  for (const button of filterButtons) {
+    const isActive = button.dataset.filter === currentFilter;
+    button.classList.toggle('is-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  }
+}
+
+function renderTasks() {
+  list.innerHTML = '';
+  const visibleTasks = getFilteredTasks();
+
+  if (visibleTasks.length === 0) {
+    emptyState.textContent = EMPTY_MESSAGES[currentFilter] || EMPTY_MESSAGES.all;
     emptyState.hidden = false;
     return;
   }
 
   emptyState.hidden = true;
-  for (const task of tasks) {
+  for (const task of visibleTasks) {
     const item = document.createElement('li');
     item.className = 'task-item';
+    if (task.done) {
+      item.classList.add('is-done');
+    }
+
+    const label = document.createElement('label');
+    label.className = 'task-label';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'task-checkbox';
+    checkbox.checked = Boolean(task.done);
+    checkbox.setAttribute(
+      'aria-label',
+      task.done ? `Marquer "${task.title}" comme à faire` : `Marquer "${task.title}" comme faite`
+    );
+    checkbox.addEventListener('change', () => handleToggleTask(task.id, checkbox));
 
     const titleSpan = document.createElement('span');
     titleSpan.className = 'task-title';
     titleSpan.textContent = task.title;
+
+    label.append(checkbox, titleSpan);
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
@@ -38,8 +87,34 @@ function renderTasks(tasks) {
     deleteButton.setAttribute('aria-label', `Supprimer ${task.title}`);
     deleteButton.addEventListener('click', () => handleDeleteTask(task.id, deleteButton));
 
-    item.append(titleSpan, deleteButton);
+    item.append(label, deleteButton);
     list.appendChild(item);
+  }
+}
+
+async function handleToggleTask(taskId, checkbox) {
+  const nextDone = checkbox.checked;
+  checkbox.disabled = true;
+  try {
+    clearError();
+    const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ done: nextDone }),
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || 'Impossible de mettre à jour la tâche.');
+    }
+
+    const updatedTask = await response.json();
+    allTasks = allTasks.map((task) => (task.id === taskId ? updatedTask : task));
+    renderTasks();
+  } catch (error) {
+    checkbox.checked = !nextDone;
+    checkbox.disabled = false;
+    showError(error.message);
   }
 }
 
@@ -70,12 +145,26 @@ async function loadTasks() {
     if (!response.ok) {
       throw new Error('Impossible de charger les tâches.');
     }
-    const tasks = await response.json();
-    renderTasks(tasks);
+    allTasks = await response.json();
+    renderTasks();
   } catch (error) {
     showError(error.message);
   }
 }
+
+filterContainer.addEventListener('click', (event) => {
+  const button = event.target.closest('.filter-button');
+  if (!button) {
+    return;
+  }
+  const nextFilter = button.dataset.filter;
+  if (!nextFilter || nextFilter === currentFilter) {
+    return;
+  }
+  currentFilter = nextFilter;
+  updateFilterButtons();
+  renderTasks();
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

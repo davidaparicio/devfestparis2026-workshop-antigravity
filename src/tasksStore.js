@@ -10,7 +10,10 @@ export async function readTasks(filePath) {
   try {
     const content = await readFile(filePath, 'utf-8');
     const parsed = JSON.parse(content);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.map((task) => ({ ...task, done: Boolean(task.done) }));
   } catch (error) {
     if (error.code === 'ENOENT') {
       return [];
@@ -32,6 +35,7 @@ export async function addTask(filePath, rawTitle) {
   const task = {
     id: randomUUID(),
     title,
+    done: false,
     createdAt: new Date().toISOString(),
   };
 
@@ -40,6 +44,27 @@ export async function addTask(filePath, rawTitle) {
   await writeFile(filePath, JSON.stringify(tasks, null, 2) + '\n', 'utf-8');
 
   return task;
+}
+
+/**
+ * Met à jour l'état d'une tâche par son identifiant dans le fichier JSON.
+ * Retourne la tâche mise à jour, ou null si elle est introuvable.
+ */
+export async function updateTask(filePath, id, { done }) {
+  const tasks = await readTasks(filePath);
+  const index = tasks.findIndex((task) => task.id === id);
+
+  if (index === -1) {
+    return null;
+  }
+
+  const updated = { ...tasks[index], done: Boolean(done) };
+  tasks[index] = updated;
+
+  await mkdir(dirname(filePath), { recursive: true });
+  await writeFile(filePath, JSON.stringify(tasks, null, 2) + '\n', 'utf-8');
+
+  return updated;
 }
 
 /**

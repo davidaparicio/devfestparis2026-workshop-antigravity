@@ -25,6 +25,18 @@
 
       <p id="error-message" class="error-message" role="alert" hidden></p>
 
+      <div id="task-filters" class="task-filters" role="group" aria-label="Filtrer les tâches">
+        <button type="button" class="filter-button is-active" data-filter="all" aria-pressed="true">
+          Toutes
+        </button>
+        <button type="button" class="filter-button" data-filter="todo" aria-pressed="false">
+          À faire
+        </button>
+        <button type="button" class="filter-button" data-filter="done" aria-pressed="false">
+          Faites
+        </button>
+      </div>
+
       <ul id="task-list" class="task-list"></ul>
       <p id="empty-state" class="empty-state" hidden>Aucune tâche pour le moment.</p>
     </main>

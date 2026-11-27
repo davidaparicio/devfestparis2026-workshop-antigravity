@@ -1,7 +1,7 @@
 import express from 'express';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addTask, deleteTask, readTasks } from './tasksStore.js';
+import { addTask, deleteTask, readTasks, updateTask } from './tasksStore.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = join(__dirname, '..', 'public');
@@ -34,6 +34,25 @@ export function createApp({ tasksFilePath = DEFAULT_TASKS_FILE } = {}) {
 
       const task = await addTask(tasksFilePath, title);
       return res.status(201).json(task);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.patch('/api/tasks/:id', async (req, res, next) => {
+    try {
+      if (typeof req.body?.done !== 'boolean') {
+        return res.status(400).json({ error: 'Le champ "done" doit être un booléen.' });
+      }
+
+      const updated = await updateTask(tasksFilePath, req.params.id, {
+        done: req.body.done,
+      });
+      if (!updated) {
+        return res.status(404).json({ error: 'Tâche introuvable.' });
+      }
+
+      return res.json(updated);
     } catch (error) {
       return next(error);
     }
