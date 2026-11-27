@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ma liste de tâches</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Ma liste de tâches</h1>
+
+      <form id="task-form" class="task-form" novalidate>
+        <label for="task-title" class="sr-only">Nouvelle tâche</label>
+        <input
+          id="task-title"
+          name="title"
+          type="text"
+          placeholder="Ajouter une tâche..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit">Ajouter</button>
+      </form>
+
+      <p id="error-message" class="error-message" role="alert" hidden></p>
+
+      <ul id="task-list" class="task-list"></ul>
+      <p id="empty-state" class="empty-state" hidden>Aucune tâche pour le moment.</p>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
