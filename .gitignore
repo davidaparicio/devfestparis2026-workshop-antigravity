@@ -1,1 +1,35 @@
+# Dependencies
 node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Build & coverage outputs
+dist/
+build/
+coverage/
+.nyc_output/
+
+# Runtime / cache
+.cache/
+*.pid
+*.seed
+*.pid.lock
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
