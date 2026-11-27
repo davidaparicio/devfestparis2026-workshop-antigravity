@@ -41,3 +41,21 @@ export async function addTask(filePath, rawTitle) {
 
   return task;
 }
+
+/**
+ * Supprime une tâche par son identifiant dans le fichier JSON.
+ * Retourne true si la tâche existait et a été supprimée, false sinon.
+ */
+export async function deleteTask(filePath, id) {
+  const tasks = await readTasks(filePath);
+  const nextTasks = tasks.filter((task) => task.id !== id);
+
+  if (nextTasks.length === tasks.length) {
+    return false;
+  }
+
+  await mkdir(dirname(filePath), { recursive: true });
+  await writeFile(filePath, JSON.stringify(nextTasks, null, 2) + '\n', 'utf-8');
+
+  return true;
+}

@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
-import { addTask, readTasks } from '../src/tasksStore.js';
+import { addTask, deleteTask, readTasks } from '../src/tasksStore.js';
 
 describe('tasksStore', () => {
   let tempDir;
@@ -33,6 +33,21 @@ describe('tasksStore', () => {
     const raw = JSON.parse(await readFile(tasksFile, 'utf-8'));
     assert.equal(raw.length, 1);
     assert.equal(raw[0].title, 'Acheter du pain');
+  });
+
+  it('supprime une tâche existante et retourne false si introuvable', async () => {
+    const first = await addTask(tasksFile, 'Tâche 1');
+    const second = await addTask(tasksFile, 'Tâche 2');
+
+    const deleted = await deleteTask(tasksFile, first.id);
+    assert.equal(deleted, true);
+
+    const remaining = await readTasks(tasksFile);
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0].id, second.id);
+
+    const missing = await deleteTask(tasksFile, 'id-inexistant');
+    assert.equal(missing, false);
   });
 });
 
@@ -103,5 +118,32 @@ describe('API et serveur Express', () => {
     assert.match(response.headers.get('content-type') || '', /text\/html/);
     const html = await response.text();
     assert.match(html, /Ma liste de tâches/);
+  });
+
+  it('DELETE /api/tasks/:id supprime une tâche existante avec 204', async () => {
+    const postResponse = await fetch(`${baseUrl}/api/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Tâche à supprimer' }),
+    });
+    const created = await postResponse.json();
+
+    const deleteResponse = await fetch(`${baseUrl}/api/tasks/${created.id}`, {
+      method: 'DELETE',
+    });
+    assert.equal(deleteResponse.status, 204);
+
+    const getResponse = await fetch(`${baseUrl}/api/tasks`);
+    assert.deepEqual(await getResponse.json(), []);
+  });
+
+  it('DELETE /api/tasks/:id retourne 404 si la tâche est introuvable', async () => {
+    const response = await fetch(`${baseUrl}/api/tasks/inexistant`, {
+      method: 'DELETE',
+    });
+
+    assert.equal(response.status, 404);
+    const body = await response.json();
+    assert.ok(body.error);
   });
 });

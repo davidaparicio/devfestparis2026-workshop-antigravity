@@ -1,7 +1,7 @@
 import express from 'express';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addTask, readTasks } from './tasksStore.js';
+import { addTask, deleteTask, readTasks } from './tasksStore.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = join(__dirname, '..', 'public');
@@ -34,6 +34,19 @@ export function createApp({ tasksFilePath = DEFAULT_TASKS_FILE } = {}) {
 
       const task = await addTask(tasksFilePath, title);
       return res.status(201).json(task);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.delete('/api/tasks/:id', async (req, res, next) => {
+    try {
+      const deleted = await deleteTask(tasksFilePath, req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Tâche introuvable.' });
+      }
+
+      return res.status(204).end();
     } catch (error) {
       return next(error);
     }

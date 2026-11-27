@@ -26,8 +26,40 @@ function renderTasks(tasks) {
   for (const task of tasks) {
     const item = document.createElement('li');
     item.className = 'task-item';
-    item.textContent = task.title;
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'task-title';
+    titleSpan.textContent = task.title;
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'delete-button';
+    deleteButton.textContent = 'Supprimer';
+    deleteButton.setAttribute('aria-label', `Supprimer ${task.title}`);
+    deleteButton.addEventListener('click', () => handleDeleteTask(task.id, deleteButton));
+
+    item.append(titleSpan, deleteButton);
     list.appendChild(item);
+  }
+}
+
+async function handleDeleteTask(taskId, button) {
+  button.disabled = true;
+  try {
+    clearError();
+    const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || 'Impossible de supprimer la tâche.');
+    }
+
+    await loadTasks();
+  } catch (error) {
+    button.disabled = false;
+    showError(error.message);
   }
 }
 
